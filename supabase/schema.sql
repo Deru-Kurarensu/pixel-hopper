@@ -1,6 +1,6 @@
 create table public.scores (
   id bigint generated always as identity primary key,
-  nickname text not null check (nickname ~ '^[A-Za-z0-9 _-]{1,12}$'),
+  nickname text not null check (nickname ~ '^[A-Za-z0-9 _-]{1,20}$'),
   score integer not null check (score between 0 and 100000),
   level smallint not null check (level between 1 and 3),
   created_at timestamptz not null default now()

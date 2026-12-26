@@ -11,7 +11,7 @@ load_dotenv()
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 2048
 
-NICKNAME = re.compile(r"^[A-Za-z0-9 _-]{1,12}$")
+NICKNAME = re.compile(r"^[A-Za-z0-9 _-]{1,20}$")
 MAX_SCORE = 100_000
 LEVELS = 3
 # A full run cannot be physically finished faster than about 28 seconds.
@@ -71,7 +71,7 @@ def add_score():
     nickname = str(data.get("nickname", "")).strip()
     score, level = data.get("score"), data.get("level")
     if not NICKNAME.match(nickname):
-        return {"error": "Nickname: 1-12 letters, numbers, spaces, _ or -"}, 400
+        return {"error": "Nickname: 1-20 letters, numbers, spaces, _ or -"}, 400
     if not is_int(score, 0, MAX_SCORE) or not is_int(level, 1, LEVELS):
         return {"error": "Invalid score or level"}, 400
     row = {"nickname": nickname, "score": score, "level": level}
