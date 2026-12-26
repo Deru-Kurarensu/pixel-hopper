@@ -1,6 +1,6 @@
 # Pixel Hopper
 
-A small side-scrolling platformer. Flask backend, Supabase leaderboard, hosted on Render.
+A small side-scrolling platformer with a speedrun timer. Flask backend, Supabase leaderboard, hosted on Render.
 
 ## Run it in VS Code
 1. Command Palette, `Git: Clone`, paste this repository's URL, open the folder.

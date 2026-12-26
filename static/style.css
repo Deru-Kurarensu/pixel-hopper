@@ -12,3 +12,4 @@ button { background: #54d1b0; color: #0d1024; font-weight: 600; cursor: pointer;
 .touch button { min-width: 72px; min-height: 56px; touch-action: none; }
 @media (pointer: coarse) { .touch { display: flex; } }
 ol { display: inline-block; text-align: left; }
+.boards { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 48px; }

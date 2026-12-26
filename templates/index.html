@@ -25,9 +25,18 @@
     <div><button data-key="left">◀</button> <button data-key="right">▶</button></div>
     <button data-key="jump">Jump</button>
   </div>
-  <h2>Top 10</h2>
-  <p id="scores-status">Loading...</p>
-  <ol id="scores"></ol>
+  <div class="boards">
+    <section>
+      <h2>Fastest finishes</h2>
+      <p id="times-status">Loading...</p>
+      <ol id="times"></ol>
+    </section>
+    <section>
+      <h2>Top scores</h2>
+      <p id="scores-status">Loading...</p>
+      <ol id="scores"></ol>
+    </section>
+  </div>
   <script src="{{ url_for('static', filename='engine.js') }}"></script>
   <script src="{{ url_for('static', filename='game.js') }}"></script>
 </body>

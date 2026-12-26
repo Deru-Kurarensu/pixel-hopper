@@ -14,6 +14,8 @@ app.config["MAX_CONTENT_LENGTH"] = 2048
 NICKNAME = re.compile(r"^[A-Za-z0-9 _-]{1,12}$")
 MAX_SCORE = 100_000
 LEVELS = 3
+# A full run cannot be physically finished faster than about 28 seconds.
+MIN_TIME_MS, MAX_TIME_MS = 27_000, 3_600_000
 
 
 def supabase(method, **kwargs):
@@ -47,10 +49,13 @@ def healthz():
 @app.get("/api/scores")
 def get_scores():
     params = {
-        "select": "nickname,score,level",
+        "select": "nickname,score,level,time_ms",
         "order": "score.desc,created_at.asc",
         "limit": "10",
     }
+    if request.args.get("board") == "fastest":
+        params["time_ms"] = "not.is.null"
+        params["order"] = "time_ms.asc,created_at.asc"
     try:
         return jsonify(supabase("GET", params=params).json())
     except (RuntimeError, requests.RequestException) as error:
@@ -70,6 +75,11 @@ def add_score():
     if not is_int(score, 0, MAX_SCORE) or not is_int(level, 1, LEVELS):
         return {"error": "Invalid score or level"}, 400
     row = {"nickname": nickname, "score": score, "level": level}
+    time_ms = data.get("time_ms")  # only sent when all levels are finished
+    if time_ms is not None:
+        if level != LEVELS or not is_int(time_ms, MIN_TIME_MS, MAX_TIME_MS):
+            return {"error": "Invalid time"}, 400
+        row["time_ms"] = time_ms
     try:
         supabase("POST", json=row, headers={"Prefer": "return=minimal"})
     except (RuntimeError, requests.RequestException) as error:

@@ -7,6 +7,15 @@ const input = { left: false, right: false, jump: false };
 
 let state = "menu", level = createLevel(0), player = createPlayer();
 let score = 0, lives = 3, frames = 0;
+let runFrames = 0, finishMs = null; // whole-run timer, in physics frames (60 per second)
+
+function formatTime(ms) {
+  const tenths = Math.floor(ms / 100);
+  const seconds = String(Math.floor(tenths / 10) % 60).padStart(2, "0");
+  return `${Math.floor(tenths / 600)}:${seconds}.${tenths % 10}`;
+}
+
+const runMs = () => Math.round((runFrames * 1000) / 60);
 
 function loadLevel(index) {
   level = createLevel(index);
@@ -17,6 +26,8 @@ function loadLevel(index) {
 function startGame() {
   score = 0;
   lives = 3;
+  runFrames = 0;
+  finishMs = null;
   loadLevel(0);
   state = "playing";
   $("overlay").hidden = true;
@@ -29,7 +40,9 @@ function endGame(title) {
   state = "over";
   $("overlay").hidden = false;
   $("title").textContent = title;
-  $("subtitle").textContent = `Final score: ${score}`;
+  $("subtitle").textContent = finishMs === null
+    ? `Final score: ${score}`
+    : `Time: ${formatTime(finishMs)}  |  Score: ${score}`;
   $("start").textContent = "Play again";
   $("save-form").hidden = false;
   $("save").disabled = false;
@@ -38,6 +51,7 @@ function endGame(title) {
 function update() {
   if (state !== "playing") return;
   frames++;
+  runFrames++;
   for (const event of step(level, player, input)) {
     if (event === "cell") score += 100;
     if (event === "stomp") score += 200;
@@ -45,6 +59,7 @@ function update() {
       score += 1000 + Math.max(0, 90 - Math.floor(frames / 60)) * 10;
       if (level.index < LEVELS.length - 1) return loadLevel(level.index + 1);
       score += lives * 500;
+      finishMs = runMs();
       return endGame("You win!");
     }
     if (event === "hurt") {
@@ -117,6 +132,7 @@ function draw() {
   ctx.fillStyle = "#fff";
   ctx.font = "16px monospace";
   ctx.fillText(`Score ${score}   Lives ${lives}   Level ${level.index + 1}/${LEVELS.length}`, 12, 24);
+  ctx.fillText(`Time ${formatTime(runMs())}`, canvas.width - 130, 24);
 }
 
 // Fixed 60 updates per second on any screen refresh rate.
@@ -148,21 +164,26 @@ for (const button of document.querySelectorAll("[data-key]")) {
   for (const type of ["pointerup", "pointerleave", "pointercancel"]) button.addEventListener(type, set(false));
 }
 
-async function loadScores() {
-  const list = $("scores");
+async function loadBoard(name, listId, emptyText, label) {
+  const list = $(listId), status = $(`${listId}-status`);
   try {
-    const response = await fetch("/api/scores");
+    const response = await fetch(`/api/scores?board=${name}`);
     if (!response.ok) throw new Error();
     const rows = await response.json();
     list.replaceChildren(...rows.map((row) => {
       const item = document.createElement("li");
-      item.textContent = `${row.nickname}: ${row.score}`;
+      item.textContent = `${row.nickname}: ${label(row)}`;
       return item;
     }));
-    $("scores-status").textContent = rows.length ? "" : "No scores yet. Be the first!";
+    status.textContent = rows.length ? "" : emptyText;
   } catch {
-    $("scores-status").textContent = "Leaderboard is offline.";
+    status.textContent = "Leaderboard is offline.";
   }
+}
+
+function loadScores() {
+  loadBoard("fastest", "times", "No finishes yet. Be the first!", (row) => formatTime(row.time_ms));
+  loadBoard("score", "scores", "No scores yet. Be the first!", (row) => row.score);
 }
 
 $("start").addEventListener("click", startGame);
@@ -173,7 +194,7 @@ $("save-form").addEventListener("submit", async (e) => {
     const response = await fetch("/api/scores", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ nickname: $("nickname").value, score, level: level.index + 1 }),
+      body: JSON.stringify({ nickname: $("nickname").value, score, level: level.index + 1, time_ms: finishMs }),
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error);

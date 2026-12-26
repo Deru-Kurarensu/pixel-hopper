@@ -6,13 +6,18 @@ create table public.scores (
   created_at timestamptz not null default now()
 );
 
+-- Finish time, only for runs that cleared every level.
+alter table public.scores add column time_ms integer
+  check (time_ms is null or (level = 3 and time_ms between 27000 and 3600000));
+create index scores_fastest_idx on public.scores (time_ms, created_at) where time_ms is not null;
+
 create index scores_top_idx on public.scores (score desc, created_at);
 
 alter table public.scores enable row level security;
 
 revoke all on public.scores from anon, authenticated;
 grant select on public.scores to anon;
-grant insert (nickname, score, level) on public.scores to anon;
+grant insert (nickname, score, level, time_ms) on public.scores to anon;
 
 create policy "Anyone can read scores" on public.scores
   for select to anon using (true);
